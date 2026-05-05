@@ -135,6 +135,13 @@ def test_watch_service_validates_digest_controls(db_session_factory) -> None:
             summary.watch_id,
             digest_frequency_minutes=10081,
         )
+    with pytest.raises(WatchValidationError, match="start and end must be different"):
+        service.update_digest_controls(
+            "123",
+            summary.watch_id,
+            quiet_hours_start="22:00",
+            quiet_hours_end="22:00",
+        )
 
 
 def test_watch_service_delivery_target_and_thread_update(db_session_factory) -> None:

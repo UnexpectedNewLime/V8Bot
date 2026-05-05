@@ -393,6 +393,24 @@ def test_digest_controls_summary_formats_optional_values() -> None:
     assert "Frequency: every `720` minutes" in message
 
 
+def test_digest_controls_edit_heading_is_bold() -> None:
+    controls = WatchDigestControls(
+        watch_id=1,
+        car_query="C5 Corvette",
+        no_update_messages=True,
+        max_listings=None,
+        summary_only=False,
+        immediate_alerts=False,
+        quiet_hours_start=None,
+        quiet_hours_end=None,
+        digest_frequency_minutes=1440,
+    )
+
+    message = _format_digest_controls(controls, heading="**Digest controls updated**")
+
+    assert message.startswith("**Digest controls updated**")
+
+
 def test_watch_details_summary_includes_full_surface_and_sources() -> None:
     details = WatchDetails(
         watch_id=7,

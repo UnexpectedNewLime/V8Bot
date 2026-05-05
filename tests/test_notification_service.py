@@ -164,7 +164,7 @@ def test_empty_due_digest_can_suppress_no_update_message(db_session_factory) -> 
     assert sent_count == 0
     assert sender.sent_digests == []
     assert sender.no_update_messages == []
-    assert last_sent is None
+    assert last_sent is not None
 
 
 def test_due_digest_respects_max_listing_limit(db_session_factory) -> None:
@@ -223,6 +223,47 @@ def test_due_digest_skips_quiet_hours(db_session_factory) -> None:
     assert sent_count == 0
     assert sender.sent_digests == []
     assert len(pending) == 3
+
+
+def test_due_digest_skips_midnight_crossing_quiet_hours(db_session_factory) -> None:
+    watch_id = _seed_due_watch_with_listings(db_session_factory)
+    with db_session_factory() as session:
+        watch = session.get(Watch, watch_id)
+        assert watch is not None
+        watch.notification_time = time(hour=23, minute=30)
+        watch.digest_quiet_hours_start = time(hour=22)
+        watch.digest_quiet_hours_end = time(hour=6)
+        session.commit()
+    sender = FakeDigestSender()
+    service = NotificationService(db_session_factory, sender)
+    now = datetime(2026, 4, 28, 23, 30, tzinfo=ZoneInfo("Australia/Sydney"))
+
+    sent_count = asyncio.run(service.send_due_digests(now))
+
+    with db_session_factory() as session:
+        pending = ListingRepository(session).list_unnotified_for_watch(watch_id)
+    assert sent_count == 0
+    assert sender.sent_digests == []
+    assert len(pending) == 3
+
+
+def test_due_digest_sends_outside_midnight_crossing_quiet_hours(db_session_factory) -> None:
+    watch_id = _seed_due_watch_with_listings(db_session_factory)
+    with db_session_factory() as session:
+        watch = session.get(Watch, watch_id)
+        assert watch is not None
+        watch.notification_time = time(hour=9, minute=30)
+        watch.digest_quiet_hours_start = time(hour=22)
+        watch.digest_quiet_hours_end = time(hour=6)
+        session.commit()
+    sender = FakeDigestSender()
+    service = NotificationService(db_session_factory, sender)
+    now = datetime(2026, 4, 28, 9, 30, tzinfo=ZoneInfo("Australia/Sydney"))
+
+    sent_count = asyncio.run(service.send_due_digests(now))
+
+    assert sent_count == 1
+    assert len(sender.sent_digests) == 1
 
 
 def test_due_digest_uses_frequency_slots(db_session_factory) -> None:

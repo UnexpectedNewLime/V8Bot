@@ -765,7 +765,7 @@ def register_commands(
                 clear_quiet_hours=clear_quiet_hours,
                 digest_frequency_minutes=digest_frequency_minutes,
             )
-            return _format_digest_controls(controls, heading="digest controls updated")
+            return _format_digest_controls(controls, heading="**Digest controls updated**")
 
         await _send_ephemeral_result(interaction, action, "failed to update digest controls")
 

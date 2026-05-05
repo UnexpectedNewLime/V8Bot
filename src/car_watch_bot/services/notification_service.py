@@ -66,11 +66,11 @@ class NotificationService:
                     summary_only=watch.digest_summary_only,
                 )
                 if digest is None:
+                    watch.last_digest_sent_at = current_time.astimezone(timezone.utc)
                     if not watch.digest_no_update_enabled:
                         continue
                     thread_id = await self.digest_sender.send_no_updates(target)
                     watch.thread_id = thread_id or watch.thread_id
-                    watch.last_digest_sent_at = current_time.astimezone(timezone.utc)
                     sent_count += 1
                     continue
 
