@@ -27,10 +27,6 @@ class Settings(BaseSettings):
     )
     usd_to_aud_rate: Decimal = Field(default=Decimal("1.50"), alias="USD_TO_AUD_RATE")
     scrape_interval_minutes: int = Field(default=60, alias="SCRAPE_INTERVAL_MINUTES")
-    digest_poll_interval_minutes: int = Field(
-        default=1,
-        alias="DIGEST_POLL_INTERVAL_MINUTES",
-    )
     scraper_user_agent: str = Field(
         default="V8Bot/0.1 (+https://github.com/local/v8bot; contact: local-dev)",
         alias="SCRAPER_USER_AGENT",

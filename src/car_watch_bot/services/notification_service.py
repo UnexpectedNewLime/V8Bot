@@ -1,7 +1,7 @@
 """Notification service for scheduled digests."""
 
 import logging
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -162,13 +162,24 @@ def _matches_frequency_slot(
     notification_time: time,
     frequency_minutes: int,
 ) -> bool:
-    """Return whether the current local minute is a digest slot."""
+    """Return whether the current local minute is a digest slot.
 
-    current_minute = local_time.hour * 60 + local_time.minute
-    notification_minute = notification_time.hour * 60 + notification_time.minute
-    if frequency_minutes > 1440:
-        return current_minute == notification_minute
-    return (current_minute - notification_minute) % frequency_minutes == 0
+    Uses minutes elapsed since today's (or yesterday's) notification_time as the
+    reference so that slots for frequencies that don't divide 1440 are computed
+    correctly across midnight boundaries.
+    """
+
+    local_minute = local_time.replace(second=0, microsecond=0)
+    notification_dt = local_minute.replace(
+        hour=notification_time.hour,
+        minute=notification_time.minute,
+        second=0,
+        microsecond=0,
+    )
+    elapsed = int((local_minute - notification_dt).total_seconds() / 60)
+    if elapsed < 0:
+        elapsed += 1440
+    return elapsed % frequency_minutes == 0
 
 
 def _is_in_quiet_hours(

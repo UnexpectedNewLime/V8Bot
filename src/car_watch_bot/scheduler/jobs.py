@@ -63,7 +63,7 @@ def create_scheduler(
     scheduler.add_job(
         digest_job,
         "interval",
-        minutes=settings.digest_poll_interval_minutes,
+        minutes=1,
         id="send_due_digests",
         replace_existing=True,
     )
