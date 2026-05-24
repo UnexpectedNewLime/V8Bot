@@ -14,7 +14,6 @@ def test_create_scheduler_registers_scrape_and_digest_jobs() -> None:
     settings = Settings(
         DISCORD_BOT_TOKEN="",
         SCRAPE_INTERVAL_MINUTES=15,
-        DIGEST_POLL_INTERVAL_MINUTES=1,
     )
 
     scheduler = create_scheduler(
