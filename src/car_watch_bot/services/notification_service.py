@@ -97,15 +97,12 @@ class NotificationService:
             return False
 
         frequency_minutes = _digest_frequency_minutes(watch)
-        if not _matches_frequency_slot(
-            local_time=local_time,
-            notification_time=watch.notification_time,
-            frequency_minutes=frequency_minutes,
-        ):
-            return False
-
         if watch.last_digest_sent_at is None:
-            return True
+            return _matches_frequency_slot(
+                local_time=local_time,
+                notification_time=watch.notification_time,
+                frequency_minutes=frequency_minutes,
+            )
 
         last_sent = watch.last_digest_sent_at
         if last_sent.tzinfo is None:
@@ -115,8 +112,8 @@ class NotificationService:
             second=0,
             microsecond=0,
         )
-        elapsed_minutes = (local_current_minute - local_last_sent).total_seconds() / 60
-        return elapsed_minutes >= frequency_minutes
+        elapsed_minutes = int((local_current_minute - local_last_sent).total_seconds() / 60)
+        return elapsed_minutes >= frequency_minutes and (elapsed_minutes % frequency_minutes == 0)
 
     def _watch_local_time(self, watch: Watch, current_time: datetime) -> datetime:
         """Return current time in the watch timezone, with a safe fallback."""
