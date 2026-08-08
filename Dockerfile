@@ -19,7 +19,9 @@ RUN mkdir -p /data && chown -R app:app /app /data
 
 USER app
 
+EXPOSE 8080
+
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
-  CMD python -c "from car_watch_bot.config import get_settings; s=get_settings(); raise SystemExit(0 if s.discord_bot_token else 1)"
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz', timeout=5)"
 
 CMD ["python", "-m", "car_watch_bot.main"]

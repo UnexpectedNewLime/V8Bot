@@ -7,5 +7,7 @@ services:
       - .env
     environment:
       DATABASE_URL: sqlite:////data/car_watch_bot.sqlite3
+    ports:
+      - "8080:8080"
     volumes:
       - ./data:/data

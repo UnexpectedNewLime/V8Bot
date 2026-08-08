@@ -9,6 +9,7 @@ description = "Purpose-built Discord bot for scheduled car listing watch digests
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "aiohttp>=3.9,<4",
     "APScheduler>=3.10,<4",
     "beautifulsoup4>=4.12,<5",
     "discord.py>=2.4,<3",
