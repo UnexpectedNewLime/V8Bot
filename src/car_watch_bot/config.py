@@ -37,6 +37,7 @@ class Settings(BaseSettings):
         alias="SCRAPER_MIN_INTERVAL_SECONDS",
     )
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    health_check_port: int = Field(default=8080, alias="HEALTH_CHECK_PORT")
 
     @field_validator("discord_guild_id", mode="before")
     @classmethod

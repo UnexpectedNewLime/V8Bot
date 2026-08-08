@@ -3,6 +3,7 @@
 import logging
 
 import discord
+from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from discord import app_commands
 
@@ -42,6 +43,7 @@ class CarWatchBotClient(discord.Client):
         self.listing_service = listing_service
         self.command_tree = app_commands.CommandTree(self)
         self._commands_synced = False
+        self._health_runner: web.AppRunner | None = None
         self.add_dynamic_items(ListingActionDynamicItem)
         register_commands(
             self.command_tree,
@@ -67,13 +69,35 @@ class CarWatchBotClient(discord.Client):
         if self.scheduler is not None and not self.scheduler.running:
             self.scheduler.start()
             logger.info("started scheduler")
+        await self._start_health_server()
+
+    async def _start_health_server(self) -> None:
+        """Serve a /healthz endpoint for external health probes."""
+
+        app = web.Application()
+        app.router.add_get("/healthz", self._handle_healthz)
+        self._health_runner = web.AppRunner(app)
+        await self._health_runner.setup()
+        site = web.TCPSite(self._health_runner, "0.0.0.0", self.settings.health_check_port)
+        await site.start()
+        logger.info("started health check server", extra={"port": self.settings.health_check_port})
+
+    async def _handle_healthz(self, _request: web.Request) -> web.Response:
+        """Report whether the Discord client is connected and ready."""
+
+        if self.is_ready():
+            return web.json_response({"status": "ok", "discord": "ready"})
+        return web.json_response({"status": "error", "discord": "not_ready"}, status=503)
 
     async def close(self) -> None:
-        """Stop scheduler before closing the Discord client."""
+        """Stop scheduler and health server before closing the Discord client."""
 
         if self.scheduler is not None and self.scheduler.running:
             self.scheduler.shutdown(wait=False)
             logger.info("stopped scheduler")
+        if self._health_runner is not None:
+            await self._health_runner.cleanup()
+            logger.info("stopped health check server")
         await super().close()
 
 
