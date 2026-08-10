@@ -1,0 +1,20 @@
+[Unit]
+Description=V8Bot Discord bot
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=__IMAGE_TAG__
+ContainerName=car-watch-bot
+AutoUpdate=registry
+EnvironmentFile=%h/V8Bot/.env
+Environment=DATABASE_URL=sqlite:////data/car_watch_bot.sqlite3
+Volume=%h/V8Bot/data:/data
+PublishPort=8080:8080
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
