@@ -42,7 +42,7 @@ jobs:
           oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           tags: tag:ci
 
-      - name: Copy compose file and deploy
+      - name: Copy Quadlet unit and deploy
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -53,13 +53,20 @@ jobs:
           chmod 600 /tmp/deploy_key
           SSH_OPTS="-i /tmp/deploy_key -o StrictHostKeyChecking=no"
 
-          scp $SSH_OPTS docker-compose.deploy.yml \
-            "$DEPLOY_USER@$DEPLOY_HOST:~/V8Bot/docker-compose.deploy.yml"
+          sed "s|__IMAGE_TAG__|$IMAGE_TAG|" deploy/car-watch-bot.container \
+            > /tmp/car-watch-bot.container
 
           ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" \
-            "podman pull $IMAGE_TAG && \
-             podman run --rm --user root -v ~/V8Bot/data:/data $IMAGE_TAG chown -R app:app /data && \
-             cd ~/V8Bot && \
-             IMAGE_TAG=$IMAGE_TAG podman-compose -f docker-compose.deploy.yml up -d"
+            "mkdir -p ~/.config/containers/systemd"
 
-          rm /tmp/deploy_key
+          scp $SSH_OPTS /tmp/car-watch-bot.container \
+            "$DEPLOY_USER@$DEPLOY_HOST:~/.config/containers/systemd/car-watch-bot.container"
+
+          ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" \
+            "export XDG_RUNTIME_DIR=/run/user/\$(id -u) && \
+             podman pull $IMAGE_TAG && \
+             podman run --rm --user root -v ~/V8Bot/data:/data $IMAGE_TAG chown -R app:app /data && \
+             systemctl --user daemon-reload && \
+             systemctl --user restart car-watch-bot.service"
+
+          rm /tmp/deploy_key /tmp/car-watch-bot.container
